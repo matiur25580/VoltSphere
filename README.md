@@ -86,6 +86,16 @@ npm run format:check
 5. Material business actions must produce auditable events.
 6. Integrations must use explicit adapters and documented trust boundaries.
 
+## M2 delivered on the stacked identity branch
+
+- bcrypt password hashing and email normalization.
+- Short-lived signed JWT access tokens and opaque refresh tokens stored as SHA-256 digests.
+- HTTP-only, secure-in-production refresh cookie with rotation and family reuse detection.
+- Organization creation, membership, role boundaries and audit events.
+- Responsive sign-in/register and organization member workspace.
+
+See [docs/identity-and-tenancy.md](docs/identity-and-tenancy.md) for security boundaries and limitations.
+
 ## Roadmap
 
 See [architecture notes](docs/architecture/README.md) and [development guide](docs/development/README.md). The implementation will progress through independently reviewable milestones.
