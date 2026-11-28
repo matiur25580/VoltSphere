@@ -1,6 +1,7 @@
 import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
@@ -8,6 +9,8 @@ import { env } from './config/env.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { healthRouter } from './routes/health.routes.js';
+import { authRouter } from './routes/auth.routes.js';
+import { organizationRouter } from './routes/organization.routes.js';
 
 export const app = express();
 
@@ -16,6 +19,7 @@ app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use(compression());
 app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // pino-http exposes a callable CommonJS export; normalize its type for NodeNext ESM.
@@ -38,5 +42,7 @@ app.get('/api/v1', (_req, res) => {
   res.json({ success: true, data: { name: 'VoltSphere API', version: 'v1' } });
 });
 app.use('/api/v1/health', healthRouter);
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/organizations', organizationRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
