@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Activity, Building2, Check, ChevronDown, LogOut, Plus, ShieldCheck, Users, Zap } from 'lucide-react';
+import { Activity, Building2, LogOut, Plus, ShieldCheck, Users, Zap } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthProvider';
 import './styles.css';
 type Member={id:string;user:{id:string;name:string;email:string};role:string};
