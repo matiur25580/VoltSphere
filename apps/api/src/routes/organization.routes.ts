@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { Types, type ClientSession } from 'mongoose';
+import type { Request } from 'express';
 import mongoose from 'mongoose';
 import { authenticate } from '../middleware/authenticate.js';
 import { requireTenant } from '../middleware/tenant.js';
@@ -13,7 +14,7 @@ import { createOrganizationSchema, addMemberSchema, updateMemberSchema } from '.
 export const organizationRouter = Router();
 organizationRouter.use(authenticate);
 
-const actor = (req: import('express').Request) => new Types.ObjectId(req.auth!.userId);
+const actor = (req: Request) => new Types.ObjectId(req.auth!.userId);
 const slugBase = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const duplicate = (error: unknown) => typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
 
