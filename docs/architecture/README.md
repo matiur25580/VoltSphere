@@ -27,3 +27,18 @@ The following are roadmap boundaries, not implemented capabilities yet:
 7. Optimization scenarios and operational workflows
 
 Tenant isolation, authorization, and ingestion idempotency will be designed before domain endpoints expose tenant-owned data.
+
+
+## Identity and tenant access (Milestone 2)
+
+- Passwords are hashed with bcryptjs; plaintext passwords are never stored.
+- Access tokens are short-lived JWTs with issuer/audience validation.
+- Refresh tokens are opaque, random, stored only as SHA-256 digests, and rotated on use.
+- Refresh tokens are delivered in an HTTP-only cookie; the secure flag is enabled in production.
+- Reuse of a revoked refresh token revokes the active session family and requires a new login.
+- The authenticated user is resolved server-side; tenant routes require X-Organization-Id plus an active membership.
+- Roles are server-owned: owner, admin, energy_manager, analyst and viewer.
+- The client cannot supply its own organization role or membership status.
+- Organization and membership changes create append-only audit events.
+- Member addition is limited to existing registered accounts; email invitation delivery is not implemented.
+- Ownership transfer is deferred; owner membership cannot be removed or demoted by these routes.
