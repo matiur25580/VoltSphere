@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Building2, Check, ChevronDown, LogOut, Plus, ShieldCheck, Users, Zap } from 'lucide-react';
-import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { AuthProvider, useAuth } from './AuthProvider';
 import './styles.css';
 type Member={id:string;user:{id:string;name:string;email:string};role:string};
 const API=(import.meta.env.VITE_API_BASE_URL as string|undefined)??'http://localhost:4000/api/v1';
@@ -23,8 +23,8 @@ function Workspace(){
  const [orgName,setOrgName]=useState(''),[memberEmail,setMemberEmail]=useState(''),[memberRole,setMemberRole]=useState('energy_manager');
  const [members,setMembers]=useState<Member[]>([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const canManage=activeOrganization?.role==='owner'||activeOrganization?.role==='admin',canGrantAdmin=activeOrganization?.role==='owner';
- const loadMembers=async()=>{if(!activeOrganizationId||!accessToken){setMembers([]);return;}setLoading(true);try{setMembers(await request<Member[]>('/organizations/current/members',accessToken,activeOrganizationId));}catch(e){setError(e instanceof Error?e.message:'Unable to load members.');}finally{setLoading(false);}};
- useEffect(()=>{void loadMembers();},[activeOrganizationId,accessToken]);
+ const loadMembers=useCallback(async()=>{if(!activeOrganizationId||!accessToken){setMembers([]);return;}setLoading(true);try{setMembers(await request<Member[]>('/organizations/current/members',accessToken,activeOrganizationId));}catch(e){setError(e instanceof Error?e.message:'Unable to load members.');}finally{setLoading(false);}},[activeOrganizationId,accessToken]);
+ useEffect(()=>{void loadMembers();},[loadMembers]);
  const createOrg=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{await createOrganization(orgName);setOrgName('');setNotice('Organization created. You are the owner.');}catch(e){setError(e instanceof Error?e.message:'Unable to create organization.');}finally{setBusy(false);}};
  const addMember=async(e:FormEvent)=>{e.preventDefault();if(!accessToken||!activeOrganizationId)return;setBusy(true);setError('');try{await request('/organizations/current/members',accessToken,activeOrganizationId,{method:'POST',body:JSON.stringify({email:memberEmail,role:memberRole})});setMemberEmail('');setNotice('Existing user added to the organization.');await loadMembers();}catch(e){setError(e instanceof Error?e.message:'Unable to add member.');}finally{setBusy(false);}};
  const changeRole=async(member:Member,role:string)=>{if(!accessToken||!activeOrganizationId)return;setBusy(true);setError('');try{await request('/organizations/current/members/'+member.id,accessToken,activeOrganizationId,{method:'PATCH',body:JSON.stringify({role})});setNotice('Member role updated.');await loadMembers();}catch(e){setError(e instanceof Error?e.message:'Unable to update member.');}finally{setBusy(false);}};
