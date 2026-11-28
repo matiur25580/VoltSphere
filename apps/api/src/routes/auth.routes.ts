@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { Types } from 'mongoose';
 import { User } from '../models/user.model.js';
@@ -14,9 +15,9 @@ export const authRouter = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 const cookieName = 'vs_refresh';
 const cookieOptions = () => ({ httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/api/v1/auth', maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000 });
-const clearRefreshCookie = (res: import('express').Response) => res.clearCookie(cookieName, { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/auth' });
-const sessionMetadata = (req: import('express').Request) => ({ userAgent: String(req.get('user-agent') ?? '').slice(0, 300), ipAddress: String(req.ip ?? '').slice(0, 80) });
-const issue = async (user: { _id: Types.ObjectId; name: string; email: string }, req: import('express').Request, res: import('express').Response, familyId = createSessionFamilyId()) => {
+const clearRefreshCookie = (res: Response) => res.clearCookie(cookieName, { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/auth' });
+const sessionMetadata = (req: Request) => ({ userAgent: String(req.get('user-agent') ?? '').slice(0, 300), ipAddress: String(req.ip ?? '').slice(0, 80) });
+const issue = async (user: { _id: Types.ObjectId; name: string; email: string }, req: Request, res: Response, familyId = createSessionFamilyId()) => {
   const refreshToken = createRefreshToken();
   await RefreshSession.create({ userId: user._id, familyId, tokenHash: hashRefreshToken(refreshToken), expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 86_400_000), ...sessionMetadata(req) });
   res.cookie(cookieName, refreshToken, cookieOptions());
