@@ -57,6 +57,7 @@ organizationRouter.post('/', async (req, res, next) => {
       let suffix = 1;
       while (await Organization.exists({ slug }).session(session)) slug = base + '-' + suffix++;
       const [organization] = await Organization.create([{ name: parsed.data.name, slug, createdBy: actor(req) }], { session });
+      if (!organization) throw new Error('Organization creation did not return a document.');
       await Membership.create([{ organizationId: organization._id, userId: actor(req), role: 'owner', status: 'active' }], { session });
       await writeAudit(session, organization._id, actor(req), 'organization.created', 'organization', String(organization._id), { slug });
       return { id: String(organization._id), name: organization.name, slug, role: 'owner' };
