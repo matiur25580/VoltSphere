@@ -4,6 +4,10 @@
 
 VoltSphere is a TypeScript MERN platform concept for helping organizations understand energy use across facilities, organize energy-related operational data, and make better-informed efficiency decisions. Its long-term direction brings facility context, meter data, energy analytics, tariffs, renewable generation, and sustainability reporting into a tenant-aware workspace.
 
+> **Distinct product focus:** Renewable Portfolio & Sustainability Accounting. VoltSphere is positioned as a future-facing workspace for renewable generation portfolios, energy-origin evidence, sustainability accounting, and reporting governance. This differentiates it from Voltwise's asset/device operations and GridPulse's operational analytics and forecasting.
+
+See [Product Positioning](docs/product-positioning.md) for the intended user, product boundary, and distinction from the other energy portfolio projects.
+
 > **Important repository status (November 29, 2026):** The default `main` branch is still at the initial repository bootstrap. Milestone 1 (enterprise foundation) is an open PR #1, Milestone 2 (identity and tenant access) is an open PR #2 stacked on PR #1, and the atomic membership/audit transaction hardening is an open draft PR #3 stacked on PR #2. These changes are not merged into `main`. This README distinguishes the current default branch from proposed work; it does not imply that the planned API, authentication, tenant administration, telemetry, or energy workflows are already available from `main`.
 
 ## Product vision
