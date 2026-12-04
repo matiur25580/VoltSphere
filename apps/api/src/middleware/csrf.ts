@@ -2,7 +2,6 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { env } from '../config/env.js';
 
-const csrfCookieName = 'csrfToken';
 const csrfTokenLifetimeMs = 60 * 60 * 1000;
 
 export function createCsrfToken(): string {
