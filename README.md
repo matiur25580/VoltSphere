@@ -109,7 +109,7 @@ No energy domain API, meter ingestion, facility registry, cost calculation, fore
 
 | Milestone | Scope | Repository status |
 | --- | --- | --- |
-| M1 — Enterprise foundation | MERN TypeScript workspaces, API/web foundation, MongoDB, local containers, CI, security middleware, tests and docs | [PR #1 open](https://github.com/matiur25580/VoltSphere/pull/1), not merged |
+| M1 — Enterprise foundation | MERN TypeScript workspaces, API/web foundation, MongoDB, local containers, CI, security middleware, tests and docs | [PR #1 merged](https://github.com/matiur25580/VoltSphere/pull/1), not merged |
 | M2 — Identity & tenant access | Registration/login, refresh sessions, organizations, memberships, tenant authorization, roles and audit events | [PR #2 open](https://github.com/matiur25580/VoltSphere/pull/2), stacked on PR #1; not merged |
 | M2 hardening — Atomic audit writes | MongoDB transactions for organization/membership changes and matching audit events; local replica-set configuration | [PR #3 draft](https://github.com/matiur25580/VoltSphere/pull/3), stacked on PR #2; not merged |
 | Future energy domain | Facilities, meters, telemetry, analytics, tariffs, renewable generation, emissions and optimization | Roadmap; not implemented |
@@ -124,7 +124,7 @@ The open M1 proposal introduces:
 - Dockerfiles, Docker Compose, Vitest/Supertest tests, ESLint, Prettier, and GitHub Actions CI
 - Architecture and local-development documentation
 
-The PR describes passing lint, API tests, and API/web builds on its reviewed head. Docker Compose startup and live health verification were still listed as pending in its validation notes. Because PR #1 is open, none of these should be treated as merged on `main`.
+The PR describes passing lint, API tests, and API/web builds on its reviewed head. Docker Compose startup and live health verification were still listed as pending in its validation notes. Because PR #1 is merged, none of these should be treated as merged on `main`.
 
 ### Proposed identity and tenant access (PR #2)
 

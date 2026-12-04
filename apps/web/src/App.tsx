@@ -1,92 +1,48 @@
-import { Activity, ArrowUpRight, BatteryCharging, Building2, Leaf, Zap } from 'lucide-react';
-import { useEffect, useState } from 'react';
-
-type Health = {
-  status: string;
-  service: string;
-  dependencies: { mongodb: string };
-};
-
-const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1';
-
-function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [apiError, setApiError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${apiUrl}/health`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('API unavailable');
-        const payload = await response.json();
-        setHealth(payload.data as Health);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof Error && error.name !== 'AbortError') setApiError(true);
-      });
-    return () => controller.abort();
-  }, []);
-
-  return (
-    <main className="shell">
-      <nav className="topbar">
-        <a className="brand" href="/" aria-label="VoltSphere home">
-          <span className="brand-mark"><Zap size={20} fill="currentColor" /></span>
-          <span>volt<span>sphere</span></span>
-        </a>
-        <span className="environment"><span className="pulse" /> PLATFORM FOUNDATION</span>
-      </nav>
-
-      <section className="hero">
-        <div className="eyebrow"><span /> ENERGY INTELLIGENCE, CONNECTED</div>
-        <h1>Make every<br /><span>watt count.</span></h1>
-        <p className="intro">
-          A unified command platform for understanding energy consumption, improving
-          operational efficiency, and accelerating a more sustainable future.
-        </p>
-        <div className="hero-actions">
-          <a className="primary-action" href="#platform">Explore the platform <ArrowUpRight size={17} /></a>
-          <span className="build-label">MILESTONE 01 · FOUNDATION</span>
-        </div>
-      </section>
-
-      <section className="metrics" id="platform">
-        <article className="metric-card">
-          <span className="metric-icon"><Building2 size={19} /></span>
-          <span className="metric-label">MULTI-FACILITY</span>
-          <strong>One view</strong>
-          <p>Bring distributed operations into a single workspace.</p>
-        </article>
-        <article className="metric-card">
-          <span className="metric-icon"><Activity size={19} /></span>
-          <span className="metric-label">ENERGY INTELLIGENCE</span>
-          <strong>Actionable data</strong>
-          <p>Turn meter readings into operational insight.</p>
-        </article>
-        <article className="metric-card">
-          <span className="metric-icon"><BatteryCharging size={19} /></span>
-          <span className="metric-label">OPTIMIZATION</span>
-          <strong>Smarter decisions</strong>
-          <p>Understand demand, costs, and opportunities.</p>
-        </article>
-        <article className="metric-card">
-          <span className="metric-icon"><Leaf size={19} /></span>
-          <span className="metric-label">SUSTAINABILITY</span>
-          <strong>Measurable impact</strong>
-          <p>Connect energy performance with carbon outcomes.</p>
-        </article>
-      </section>
-
-      <footer className="statusbar">
-        <div>
-          <span className={health ? 'status-dot online' : 'status-dot'} />
-          <span>{health ? 'API connected' : apiError ? 'API unavailable' : 'Connecting to API'}</span>
-          {health && <span className="status-detail">· MongoDB {health.dependencies.mongodb}</span>}
-        </div>
-        <span>VOLTSPhERE · ENTERPRISE ENERGY PLATFORM</span>
-      </footer>
-    </main>
-  );
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Activity, Building2, LogOut, Plus, ShieldCheck, Users, Zap } from 'lucide-react';
+import { AuthProvider, useAuth } from './AuthProvider';
+import './styles.css';
+type Member={id:string;user:{id:string;name:string;email:string};role:string};
+const API=(import.meta.env.VITE_API_BASE_URL as string|undefined)??'http://localhost:4000/api/v1';
+const roleLabels:Record<string,string>={owner:'Owner',admin:'Admin',energy_manager:'Energy manager',analyst:'Analyst',viewer:'Viewer'};
+async function request<T>(path:string,token:string,organizationId:string,options:RequestInit={}):Promise<T>{
+ const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+token);headers.set('X-Organization-Id',organizationId);if(options.body)headers.set('Content-Type','application/json');
+ const response=await fetch(API+path,{...options,headers,credentials:'include'});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error?.message??'Organization request failed.');return body.data as T;
 }
-
-export default App;
+function AuthScreen(){
+ const {login,register,error,clearError}=useAuth();const [mode,setMode]=useState<'login'|'register'>('login');const [name,setName]=useState('');const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [localError,setLocalError]=useState('');
+ const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setLocalError('');clearError();try{if(mode==='login')await login(email,password);else await register(name,email,password);}catch(err){setLocalError(err instanceof Error?err.message:'Unable to authenticate.');}finally{setBusy(false);}};
+ return <main className="auth-page"><div className="auth-card"><div className="brand-mark"><Zap size={19}/></div><p className="eyebrow">ENERGY OPERATIONS PLATFORM</p><h1>VoltSphere</h1><p className="auth-intro">Secure organization access for energy portfolio and operations teams.</p><div className="auth-tabs"><button className={mode==='login'?'active':''} onClick={()=>setMode('login')}>Sign in</button><button className={mode==='register'?'active':''} onClick={()=>setMode('register')}>Create account</button></div>
+  {(error||localError)&&<p className="auth-error">{localError||error}</p>}
+  <form onSubmit={submit}>{mode==='register'&&<label>Full name<input required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Alex Morgan"/></label>}<label>Work email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="alex@company.com"/></label><label>Password<input type="password" required minLength={mode==='register'?12:1} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'?'12+ characters, letters and numbers':'Your password'}/></label><button className="primary-action" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in securely':'Create account'}</button></form>
+  <p className="auth-footnote">Access tokens are short-lived. Refresh tokens are rotated in an HTTP-only cookie. Use a unique password and never use real operational secrets in this portfolio demo.</p>
+ </div></main>;
+}
+function Workspace(){
+ const {user,accessToken,organizations,activeOrganization,activeOrganizationId,setActiveOrganizationId,createOrganization,logout}=useAuth();
+ const [orgName,setOrgName]=useState(''),[memberEmail,setMemberEmail]=useState(''),[memberRole,setMemberRole]=useState('energy_manager');
+ const [members,setMembers]=useState<Member[]>([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const canManage=activeOrganization?.role==='owner'||activeOrganization?.role==='admin',canGrantAdmin=activeOrganization?.role==='owner';
+ const loadMembers=useCallback(async()=>{if(!activeOrganizationId||!accessToken){setMembers([]);return;}setLoading(true);try{setMembers(await request<Member[]>('/organizations/current/members',accessToken,activeOrganizationId));}catch(e){setError(e instanceof Error?e.message:'Unable to load members.');}finally{setLoading(false);}},[activeOrganizationId,accessToken]);
+ useEffect(()=>{void loadMembers();},[loadMembers]);
+ const createOrg=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{await createOrganization(orgName);setOrgName('');setNotice('Organization created. You are the owner.');}catch(e){setError(e instanceof Error?e.message:'Unable to create organization.');}finally{setBusy(false);}};
+ const addMember=async(e:FormEvent)=>{e.preventDefault();if(!accessToken||!activeOrganizationId)return;setBusy(true);setError('');try{await request('/organizations/current/members',accessToken,activeOrganizationId,{method:'POST',body:JSON.stringify({email:memberEmail,role:memberRole})});setMemberEmail('');setNotice('Existing user added to the organization.');await loadMembers();}catch(e){setError(e instanceof Error?e.message:'Unable to add member.');}finally{setBusy(false);}};
+ const changeRole=async(member:Member,role:string)=>{if(!accessToken||!activeOrganizationId)return;setBusy(true);setError('');try{await request('/organizations/current/members/'+member.id,accessToken,activeOrganizationId,{method:'PATCH',body:JSON.stringify({role})});setNotice('Member role updated.');await loadMembers();}catch(e){setError(e instanceof Error?e.message:'Unable to update member.');}finally{setBusy(false);}};
+ const removeMember=async(member:Member)=>{if(!accessToken||!activeOrganizationId||!window.confirm('Remove '+member.user.name+' from this organization?'))return;setBusy(true);setError('');try{await request('/organizations/current/members/'+member.id,accessToken,activeOrganizationId,{method:'DELETE'});setNotice('Member access removed.');await loadMembers();}catch(e){setError(e instanceof Error?e.message:'Unable to remove member.');}finally{setBusy(false);}};
+ return <main className="workspace-page"><header className="topbar"><div className="brand"><span className="brand-mark"><Zap size={17}/></span><div><b>VoltSphere</b><small>Energy operations workspace</small></div></div><div className="user-menu"><span>{user?.name}<small>{user?.email}</small></span><button onClick={()=>void logout()}><LogOut size={15}/>Sign out</button></div></header>
+  <section className="welcome"><div><p className="eyebrow">ENTERPRISE IDENTITY · MILESTONE 2</p><h1>Welcome, {user?.name.split(' ')[0]}</h1><p>Your authenticated workspace is ready. Select or create an organization to scope your energy operations.</p></div><span className="secure-pill"><ShieldCheck size={15}/>Authenticated</span></section>
+  {error&&<p className="workspace-error">{error}</p>}{notice&&<p className="workspace-notice">{notice}</p>}
+  <section className="org-workspace"><div className="section-title"><div><Building2 size={18}/><div><h2>Organization workspace</h2><p>Each organization has its own members and role scope.</p></div></div></div>
+   {organizations.length>0?<div className="org-switch"><label>Active organization<select value={activeOrganizationId} onChange={e=>setActiveOrganizationId(e.target.value)}>{organizations.map(org=><option key={org.id} value={org.id}>{org.name} · {roleLabels[org.role]}</option>)}</select></label><span className="role-pill">{roleLabels[activeOrganization?.role??'']}</span><span className="slug-pill">{activeOrganization?.slug}</span></div>:<p className="empty-note">You are not a member of an organization yet.</p>}
+   <form className="create-org" onSubmit={createOrg}><input required minLength={2} maxLength={140} value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="Create an organization workspace"/><button disabled={busy}><Plus size={15}/>Create organization</button></form>
+  </section>
+  {activeOrganization&&<section className="members-workspace"><div className="section-title"><div><Users size={18}/><div><h2>Organization members</h2><p>Server-verified role assignment · {members.length} active members</p></div></div><span className="role-pill">{roleLabels[activeOrganization.role]}</span></div>
+   {canManage&&<form className="add-member" onSubmit={addMember}><input type="email" required value={memberEmail} onChange={e=>setMemberEmail(e.target.value)} placeholder="Add existing user by work email"/><select value={memberRole} onChange={e=>setMemberRole(e.target.value)}>{(canGrantAdmin?['admin','energy_manager','analyst','viewer']:['energy_manager','analyst','viewer']).map(role=><option key={role} value={role}>{roleLabels[role]}</option>)}</select><button disabled={busy}><Plus size={14}/>Add member</button></form>}
+   {loading?<p className="empty-note">Loading members…</p>:<div className="member-list">{members.map(member=><div className="member-row" key={member.id}><span className="avatar">{member.user.name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()}</span><span className="member-info"><b>{member.user.name}{member.user.id===user?.id?' (you)':''}</b><small>{member.user.email}</small></span>{member.role==='owner'?<span className="role-pill owner">Owner</span>:canManage?<select className="member-role" value={member.role} disabled={busy||(member.role==='admin'&&!canGrantAdmin)} onChange={e=>void changeRole(member,e.target.value)}><option value="admin" disabled={!canGrantAdmin}>Admin</option>{['energy_manager','analyst','viewer'].map(role=><option key={role} value={role}>{roleLabels[role]}</option>)}</select>:<span className="role-pill">{roleLabels[member.role]}</span>}{canManage&&member.role!=='owner'&&<button className="remove-member" disabled={busy} onClick={()=>void removeMember(member)} aria-label={'Remove '+member.user.name}>×</button>}</div>)}</div>}
+   <p className="scope-note">Only already-registered accounts can be added. Email invitations, ownership transfer, MFA, SSO and SCIM are not included in this milestone.</p>
+  </section>}
+  <footer className="app-footer"><span><Activity size={14}/> VoltSphere · Enterprise identity foundation</span><span>Demo data only · No live grid control or dispatch</span></footer>
+ </main>;
+}
+export default function App(){const auth=useAuth();if(auth.loading)return <main className="loading-page">Restoring secure session…</main>;return auth.user?<Workspace/>:<AuthScreen/>;}
+export function RootApp(){return <AuthProvider><App/></AuthProvider>;}

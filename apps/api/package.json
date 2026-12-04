@@ -18,7 +18,10 @@
     "helmet": "^8.0.0",
     "mongoose": "^8.9.3",
     "pino-http": "^10.3.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
     "@types/compression": "^1.7.5",
@@ -28,6 +31,9 @@
     "@types/supertest": "^6.0.2",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/jsonwebtoken": "^9.0.7"
   }
 }
