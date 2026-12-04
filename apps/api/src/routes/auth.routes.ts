@@ -9,13 +9,18 @@ import { Membership } from '../models/membership.model.js';
 import '../models/organization.model.js';
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { requireSameOrigin } from '../middleware/csrf.js';
+import { createCsrfToken, csrfCookieOptions } from '../middleware/csrf.js';
 import { hashPassword, verifyPassword, createAccessToken, createRefreshToken, createSessionFamilyId, hashRefreshToken } from '../services/auth.service.js';
 import { registerSchema, loginSchema } from './auth.schemas.js';
 
 export const authRouter = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 const cookieName = 'vs_refresh';
+authRouter.get('/csrf', (_req, res) => {
+  const csrfToken = createCsrfToken();
+  res.cookie('csrfToken', csrfToken, csrfCookieOptions());
+  res.status(200).json({ success: true, data: { csrfToken } });
+});
 const cookieOptions = () => ({ httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/api/v1/auth', maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000 });
 const clearRefreshCookie = (res: Response) => res.clearCookie(cookieName, { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/auth' });
 const sessionMetadata = (req: Request) => ({ userAgent: String(req.get('user-agent') ?? '').slice(0, 300), ipAddress: String(req.ip ?? '').slice(0, 80) });
@@ -26,7 +31,7 @@ const issue = async (user: { _id: Types.ObjectId; name: string; email: string },
   return { user: { id: String(user._id), name: user.name, email: user.email }, accessToken: createAccessToken(String(user._id)) };
 };
 
-authRouter.post('/register', requireSameOrigin, limiter, async (req, res, next) => {
+authRouter.post('/register', limiter, async (req, res, next) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Use a valid email, name and password of at least 12 characters containing letters and numbers.' } }); return; }
   try {
@@ -39,7 +44,7 @@ authRouter.post('/register', requireSameOrigin, limiter, async (req, res, next) 
     next(error);
   }
 });
-authRouter.post('/login', requireSameOrigin, limiter, async (req, res, next) => {
+authRouter.post('/login', limiter, async (req, res, next) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'A valid email and password are required.' } }); return; }
   try {
@@ -49,7 +54,7 @@ authRouter.post('/login', requireSameOrigin, limiter, async (req, res, next) => 
     res.status(200).json({ success: true, data });
   } catch (error) { next(error); }
 });
-authRouter.post('/refresh', requireSameOrigin, limiter, async (req, res, next) => {
+authRouter.post('/refresh', limiter, async (req, res, next) => {
   const raw = req.cookies?.[cookieName];
   if (!raw || typeof raw !== 'string') { res.status(401).json({ success: false, error: { code: 'REFRESH_REQUIRED', message: 'Sign in to continue.' } }); return; }
   try {
@@ -71,7 +76,7 @@ authRouter.post('/refresh', requireSameOrigin, limiter, async (req, res, next) =
     res.status(200).json({ success: true, data: { user: { id: String(user._id), name: user.name, email: user.email }, accessToken: createAccessToken(String(user._id)) } });
   } catch (error) { next(error); }
 });
-authRouter.post('/logout', requireSameOrigin, async (req, res, next) => {
+authRouter.post('/logout', async (req, res, next) => {
   try {
     const raw = req.cookies?.[cookieName];
     if (typeof raw === 'string' && raw) await RefreshSession.updateOne({ tokenHash: hashRefreshToken(raw), revokedAt: null }, { $set: { revokedAt: new Date() } });
