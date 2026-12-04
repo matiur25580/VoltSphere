@@ -6,7 +6,7 @@ async function start(): Promise<void> {
   try {
     await connectDatabase();
     const server = app.listen(env.PORT, () => {
-      console.info(`VoltSphere API listening on port ${env.PORT}`);
+      console.info('VoltSphere API started successfully.');
     });
 
     const shutdown = (signal: string) => {
