@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { User } from '../models/user.model.js';
 import { verifyAccessToken } from '../services/auth.service.js';
-declare global { namespace Express { interface Request { auth?: { userId: string } } } }
+declare module 'express-serve-static-core' { interface Request { auth?: { userId: string } } }
 export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.header('authorization');
   const token = header?.startsWith('Bearer ') ? header.slice(7) : '';
