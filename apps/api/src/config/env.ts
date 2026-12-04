@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -6,7 +7,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/voltsphere'),
   CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
-  JWT_ACCESS_SECRET: z.string().min(32).default('voltsphere-development-only-secret-change-before-production'),
+  JWT_ACCESS_SECRET: z.string().min(32).optional(),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
 });
@@ -18,7 +19,12 @@ if (!parsed.success) {
   throw new Error('Environment validation failed');
 }
 
-export const env = parsed.data;
-if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === 'voltsphere-development-only-secret-change-before-production') {
-  throw new Error('JWT_ACCESS_SECRET must be replaced before production startup.');
+if (parsed.data.NODE_ENV === 'production' && !parsed.data.JWT_ACCESS_SECRET) {
+  throw new Error('JWT_ACCESS_SECRET must be configured before production startup.');
 }
+
+// Development/test processes get an ephemeral key; production must supply a stable secret.
+export const env = {
+  ...parsed.data,
+  JWT_ACCESS_SECRET: parsed.data.JWT_ACCESS_SECRET ?? randomBytes(32).toString('hex'),
+};
