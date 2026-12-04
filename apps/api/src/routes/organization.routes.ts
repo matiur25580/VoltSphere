@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Request } from 'express';
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { authenticate } from '../middleware/authenticate.js';
 import { requireTenant } from '../middleware/tenant.js';
 import { authorizeRoles } from '../middleware/authorize-roles.js';
@@ -54,7 +54,7 @@ organizationRouter.post('/current/members', requireTenant, authorizeRoles('owner
   if (!parsed.success) { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'A valid existing account and role are required.' } }); return; }
   if (parsed.data.role === 'admin' && req.tenant!.role !== 'owner') { res.status(403).json({ success: false, error: { code: 'ROLE_GRANT_DENIED', message: 'Only an owner can grant admin access.' } }); return; }
   try {
-    const user = await User.findOne({ email: parsed.data.email, status: 'active' }).select('_id name email').lean();
+    const user = await User.findOne(mongoose.sanitizeFilter({ email: parsed.data.email, status: 'active' })).select('_id name email').lean();
     if (!user) { res.status(404).json({ success: false, error: { code: 'USER_NOT_FOUND', message: 'The user must register before being added.' } }); return; }
     const existing = await Membership.findOne({ organizationId: req.tenant!.organizationId, userId: user._id });
     if (existing && existing.status !== 'removed') { res.status(409).json({ success: false, error: { code: 'MEMBERSHIP_EXISTS', message: 'User already has an active or suspended membership.' } }); return; }
