@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { registerSchema, loginSchema, createOrganizationSchema, addMemberSchema } from './auth.schemas.js';
+import { registerSchema, createOrganizationSchema, addMemberSchema } from './auth.schemas.js';
 describe('VoltSphere identity request schemas', () => {
   it('normalizes email and enforces a strong registration password', () => {
     const parsed = registerSchema.parse({ name: 'Alex Morgan', email: ' ALEX@EXAMPLE.COM ', password: 'EnergyGridSecure123' });
