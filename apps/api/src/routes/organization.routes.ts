@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { Request } from 'express';
 import { Types } from 'mongoose';
 import { authenticate } from '../middleware/authenticate.js';
 import { requireTenant } from '../middleware/tenant.js';
@@ -10,7 +11,7 @@ import { AuditEvent } from '../models/audit-event.model.js';
 import { createOrganizationSchema, addMemberSchema, updateMemberSchema } from './auth.schemas.js';
 export const organizationRouter = Router();
 organizationRouter.use(authenticate);
-const actor = (req: import('express').Request) => new Types.ObjectId(req.auth!.userId);
+const actor = (req: Request) => new Types.ObjectId(req.auth!.userId);
 const slugBase = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const audit = (organizationId: Types.ObjectId, actorUserId: Types.ObjectId, action: string, targetType: string, targetId: string | null, metadata: Record<string, unknown> = {}) => AuditEvent.create({ organizationId, actorUserId, action, targetType, targetId, metadata });
 const duplicate = (error: unknown) => typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
