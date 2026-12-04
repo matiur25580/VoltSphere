@@ -45,7 +45,8 @@ app.get('/api/v1', (_req, res) => {
 app.use('/api/v1/health', healthRouter);
 // All state-changing cookie-auth routes require an exact configured Origin match and SameSite=Strict cookies.
 // CodeQL does not model this custom Origin gate as CSRF protection.
-// lgtm[js/missing-token-validation]
+// codeql[js/missing-token-validation]
+
 app.use('/api/v1/auth', requireSameOrigin);
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/organizations', organizationRouter);
