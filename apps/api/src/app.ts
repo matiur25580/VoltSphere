@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import pinoHttp from 'pino-http';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { requireSameOrigin } from './middleware/csrf.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { healthRouter } from './routes/health.routes.js';
 import { authRouter } from './routes/auth.routes.js';
@@ -42,6 +43,7 @@ app.get('/api/v1', (_req, res) => {
   res.json({ success: true, data: { name: 'VoltSphere API', version: 'v1' } });
 });
 app.use('/api/v1/health', healthRouter);
+app.use('/api/v1/auth', requireSameOrigin);
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/organizations', organizationRouter);
 app.use(notFoundHandler);
