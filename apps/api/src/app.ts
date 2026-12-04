@@ -20,7 +20,6 @@ app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use(compression());
 app.use(express.json({ limit: '1mb' }));
-app.use(cookieParser());
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // pino-http exposes a callable CommonJS export; normalize its type for NodeNext ESM.
@@ -43,12 +42,11 @@ app.get('/api/v1', (_req, res) => {
   res.json({ success: true, data: { name: 'VoltSphere API', version: 'v1' } });
 });
 app.use('/api/v1/health', healthRouter);
-// All state-changing cookie-auth routes require an exact configured Origin match and SameSite=Strict cookies.
-// CodeQL does not model this custom Origin gate as CSRF protection.
+// Cookie parsing is limited to auth routes; state-changing requests must match the configured Origin.
+// SameSite=Strict refresh cookies provide a second browser-side CSRF defense.
 // codeql[js/missing-token-validation]
 
-app.use('/api/v1/auth', requireSameOrigin);
-app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/auth', requireSameOrigin, cookieParser(), authRouter);
 app.use('/api/v1/organizations', organizationRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
