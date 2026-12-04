@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import type { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import type { Types } from 'mongoose';
@@ -42,7 +43,7 @@ authRouter.post('/login', requireSameOrigin, limiter, async (req, res, next) => 
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'A valid email and password are required.' } }); return; }
   try {
-    const user = await User.findOne({ email: parsed.data.email, status: 'active' }).select('+passwordHash name email');
+    const user = await User.findOne(mongoose.sanitizeFilter({ email: parsed.data.email, status: 'active' })).select('+passwordHash name email');
     if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) { res.status(401).json({ success: false, error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' } }); return; }
     const data = await issue(user, req, res);
     res.status(200).json({ success: true, data });
