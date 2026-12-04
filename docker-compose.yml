@@ -3,15 +3,22 @@ services:
     image: mongo:7
     container_name: voltsphere-mongodb
     restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval 'try { rs.status() } catch (e) {
+          rs.initiate({_id:"rs0",members:[{_id:0,host:"mongodb:27017"}]})
+          }; db.hello().isWritablePrimary' | grep -q true
       interval: 10s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 12
+      start_period: 10s
 
   api:
     build:
@@ -22,7 +29,7 @@ services:
     environment:
       NODE_ENV: development
       PORT: 4000
-      MONGODB_URI: mongodb://mongodb:27017/voltsphere
+      MONGODB_URI: mongodb://mongodb:27017/voltsphere?replicaSet=rs0
       CORS_ORIGIN: http://localhost:5173
     ports:
       - "4000:4000"

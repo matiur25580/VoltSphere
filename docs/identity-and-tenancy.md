@@ -26,8 +26,11 @@
 - Energy write permission is restricted to owner, admin and energy_manager.
 - Cross-tenant requests return a non-disclosing 404.
 
-## Audit
-Organization creation, membership creation/reactivation, role updates and removals produce organization-scoped audit events. No audit mutation API is exposed.
+## Audit and consistency
+- Organization creation, membership creation/reactivation, role updates and removals produce organization-scoped audit events.
+- Each state change and its corresponding append-only audit event commit in the same MongoDB transaction. If the audit insert fails, the associated organization or membership change is rolled back.
+- Transactions require MongoDB replica-set or sharded-cluster support. The Docker Compose development stack initializes a single-node replica set; externally managed MongoDB deployments must provide a replica-set-capable connection URI.
+- No audit mutation API is exposed.
 
 ## Limitations
 No email verification, password reset, MFA, SSO, SCIM, delegated ownership transfer, live grid telemetry, dispatch, market bidding or energy control is included. This portfolio implementation is not a production-certified energy management system.
