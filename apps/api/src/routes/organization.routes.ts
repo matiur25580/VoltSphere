@@ -55,7 +55,7 @@ organizationRouter.post('/', async (req, res, next) => {
       const base = slugBase(parsed.data.name) || 'organization';
       let slug = base;
       let suffix = 1;
-      while (await Organization.exists({ slug }).session(session)) slug = base + '-' + suffix++;
+      while (await Organization.exists(mongoose.sanitizeFilter({ slug })).session(session)) slug = base + '-' + suffix++;
       const [organization] = await Organization.create([{ name: parsed.data.name, slug, createdBy: actor(req) }], { session });
       if (!organization) throw new Error('Organization creation did not return a document.');
       await Membership.create([{ organizationId: organization._id, userId: actor(req), role: 'owner', status: 'active' }], { session });
@@ -102,7 +102,7 @@ organizationRouter.post('/current/members', requireTenant, authorizeRoles('owner
   try {
     const data = await inTransaction(async session => {
       const organizationId = new Types.ObjectId(req.tenant!.organizationId);
-      const user = await User.findOne({ email: parsed.data.email, status: 'active' }).select('_id name email').session(session).lean();
+      const user = await User.findOne(mongoose.sanitizeFilter({ email: parsed.data.email, status: 'active' })).select('_id name email').session(session).lean();
       if (!user) throw Object.assign(new Error('The user must register before being added.'), { statusCode: 404, code: 'USER_NOT_FOUND' });
       const existing = await Membership.findOne({ organizationId, userId: user._id }).session(session);
       if (existing && existing.status !== 'removed') throw Object.assign(new Error('User already has an active or suspended membership.'), { statusCode: 409, code: 'MEMBERSHIP_EXISTS' });

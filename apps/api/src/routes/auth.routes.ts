@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import type { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import type { Types } from 'mongoose';
@@ -8,12 +9,18 @@ import { Membership } from '../models/membership.model.js';
 import '../models/organization.model.js';
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { createCsrfToken, csrfCookieOptions } from '../middleware/csrf.js';
 import { hashPassword, verifyPassword, createAccessToken, createRefreshToken, createSessionFamilyId, hashRefreshToken } from '../services/auth.service.js';
 import { registerSchema, loginSchema } from './auth.schemas.js';
 
 export const authRouter = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 const cookieName = 'vs_refresh';
+authRouter.get('/csrf', (_req, res) => {
+  const csrfToken = createCsrfToken();
+  res.cookie('csrfToken', csrfToken, csrfCookieOptions());
+  res.status(200).json({ success: true, data: { csrfToken } });
+});
 const cookieOptions = () => ({ httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/api/v1/auth', maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000 });
 const clearRefreshCookie = (res: Response) => res.clearCookie(cookieName, { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/auth' });
 const sessionMetadata = (req: Request) => ({ userAgent: String(req.get('user-agent') ?? '').slice(0, 300), ipAddress: String(req.ip ?? '').slice(0, 80) });
@@ -41,7 +48,7 @@ authRouter.post('/login', limiter, async (req, res, next) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'A valid email and password are required.' } }); return; }
   try {
-    const user = await User.findOne({ email: parsed.data.email, status: 'active' }).select('+passwordHash name email');
+    const user = await User.findOne(mongoose.sanitizeFilter({ email: parsed.data.email, status: 'active' })).select('+passwordHash name email');
     if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) { res.status(401).json({ success: false, error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' } }); return; }
     const data = await issue(user, req, res);
     res.status(200).json({ success: true, data });

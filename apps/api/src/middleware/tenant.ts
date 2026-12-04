@@ -2,13 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Membership } from '../models/membership.model.js';
 import { Organization } from '../models/organization.model.js';
-
-declare module 'express-serve-static-core' {
-  interface Request {
-    tenant?: { organizationId: string; role: string };
-  }
-}
-
+declare module 'express-serve-static-core' { interface Request { tenant?: { organizationId: string; role: string } } }
 export async function requireTenant(req: Request, res: Response, next: NextFunction): Promise<void> {
   const organizationId = req.header('x-organization-id') ?? '';
   if (!req.auth) { res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' } }); return; }
