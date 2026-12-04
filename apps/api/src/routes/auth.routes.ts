@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
-import { Types } from 'mongoose';
+import type { Types } from 'mongoose';
 import { User } from '../models/user.model.js';
 import { RefreshSession } from '../models/refresh-session.model.js';
 import { Membership } from '../models/membership.model.js';
