@@ -31,3 +31,9 @@ Organization creation, membership creation/reactivation, role updates and remova
 
 ## Limitations
 No email verification, password reset, MFA, SSO, SCIM, delegated ownership transfer, live grid telemetry, dispatch, market bidding or energy control is included. This portfolio implementation is not a production-certified energy management system.
+
+## Runtime secret configuration
+
+- Set `JWT_ACCESS_SECRET` to a unique random value of at least 32 characters in production; the API refuses to start without it.
+- Development and test processes use an ephemeral process-local key when the variable is omitted, so access tokens are invalidated when the API restarts.
+- Cookie-authenticated state-changing requests must include the configured UI `Origin`; cross-origin and origin-less requests are rejected.
