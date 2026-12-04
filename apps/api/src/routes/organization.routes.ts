@@ -28,7 +28,7 @@ organizationRouter.post('/', async (req, res, next) => {
   let orgId: Types.ObjectId | undefined;
   try {
     const base = slugBase(parsed.data.name) || 'organization'; let slug = base; let suffix = 1;
-    while (await Organization.exists({ slug })) slug = base + '-' + suffix++;
+    while (await Organization.exists(mongoose.sanitizeFilter({ slug }))) slug = base + '-' + suffix++;
     const organization = await Organization.create({ name: parsed.data.name, slug, createdBy: actor(req) }); orgId = organization._id;
     await Membership.create({ organizationId: organization._id, userId: actor(req), role: 'owner', status: 'active' });
     await audit(organization._id, actor(req), 'organization.created', 'organization', String(organization._id), { slug });
