@@ -44,7 +44,10 @@ app.get('/api/v1', (_req, res) => {
 app.use('/api/v1/health', healthRouter);
 // Cookie parsing is limited to auth routes; state-changing requests must match the configured Origin.
 // SameSite=Strict refresh cookies provide a second browser-side CSRF defense.
-app.use('/api/v1/auth', requireSameOrigin, cookieParser(), authRouter); // lgtm[js/missing-token-validation]
+
+// codeql[js/missing-token-validation]
+
+app.use('/api/v1/auth', requireSameOrigin, cookieParser(), authRouter);
 app.use('/api/v1/organizations', organizationRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
