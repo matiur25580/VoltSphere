@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
  * consume or issue that cookie must prove they originated from our UI.
  */
 export const requireSameOrigin: RequestHandler = (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) { next(); return; }
   const origin = req.get('origin');
   if (!origin || origin !== env.CORS_ORIGIN) {
     res.status(403).json({
